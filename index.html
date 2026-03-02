@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medication Log Elite Plus</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fc;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --primary: #007aff;
+            --morning-color: #ff9f0a;
+            --evening-color: #5856d6;
+            --text-main: #1c1c1e;
+            --text-sub: #8e8e93;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+            background-color: var(--bg-color);
+            display: flex; justify-content: center; padding: 20px; margin: 0; color: var(--text-main);
+        }
+
+        .container { width: 100%; max-width: 420px; animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        header { margin: 20px 0 30px 10px; }
+        header h1 { font-size: 28px; font-weight: 800; margin: 0; letter-spacing: -0.5px; }
+        header p { font-size: 14px; color: var(--text-sub); margin: 5px 0 0; font-weight: 500; }
+
+        /* カレンダーカード */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 35px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.04);
+            border: 1px solid rgba(255,255,255,0.7);
+            margin-bottom: 25px;
+        }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+        .weekday { font-size: 10px; font-weight: 700; color: #c7c7cc; text-align: center; text-transform: uppercase; margin-bottom: 8px; }
+        
+        .day {
+            aspect-ratio: 0.85; border-radius: 15px;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding-top: 8px; font-size: 12px; font-weight: 600; position: relative; transition: 0.3s;
+        }
+        .day.today { background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.2); color: var(--primary); }
+
+        /* 時刻表示ラベル */
+        .time-badge {
+            font-size: 8px; font-family: "SF Mono", Menlo, monospace;
+            padding: 1px 0; border-radius: 4px; width: 90%; text-align: center;
+            margin-top: 2px; letter-spacing: -0.2px; opacity: 0; transform: translateY(2px);
+            transition: all 0.4s ease;
+        }
+        .time-badge.active { opacity: 1; transform: translateY(0); }
+        .time-morn { color: var(--morning-color); background: rgba(255, 159, 10, 0.1); }
+        .time-even { color: var(--evening-color); background: rgba(88, 86, 214, 0.1); }
+
+        /* ボタンセクション */
+        .button-group { display: flex; gap: 16px; margin-bottom: 30px; }
+        .action-btn {
+            flex: 1; height: 130px; border: none; border-radius: 30px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: white; cursor: pointer; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 30px -10px rgba(0,0,0,0.2);
+        }
+        .action-btn:hover:not(:disabled) { transform: translateY(-5px); }
+        .action-btn:active { transform: scale(0.95); }
+        .action-btn:disabled { background: #e5e5ea !important; box-shadow: none; color: #a1a1a6; cursor: not-allowed; }
+        
+        .action-btn.morning { background: linear-gradient(135deg, #ff9f0a, #ff3b30); }
+        .action-btn.evening { background: linear-gradient(135deg, #5856d6, #007aff); }
+        
+        .action-btn svg { width: 36px; height: 36px; margin-bottom: 12px; }
+        .action-btn span { font-size: 16px; font-weight: 700; }
+
+        /* 下部ステータス */
+        .info-panel { text-align: center; padding: 0 20px; }
+        .status-text { font-size: 14px; font-weight: 500; color: var(--text-main); margin-bottom: 10px; }
+        .reset-link { background: none; border: none; color: var(--text-sub); font-size: 11px; cursor: pointer; text-decoration: underline; opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 id="headerMonth">Loading...</h1>
+        <p id="headerDate"></p>
+    </header>
+
+    <div class="glass-card">
+        <div class="calendar-grid" id="calendar"></div>
+    </div>
+
+    <div class="button-group">
+        <button id="btnM" class="action-btn morning" onclick="saveRecord('朝')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            <span>朝の服用</span>
+        </button>
+        <button id="btnE" class="action-btn evening" onclick="saveRecord('夜')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>夜の服用</span>
+        </button>
+    </div>
+
+    <div class="info-panel">
+        <div id="statusMsg" class="status-text">Ready to track.</div>
+        <button class="reset-link" onclick="hardReset()">データをすべて消去</button>
+    </div>
+</div>
+
+<script>
+    const DB_KEY = 'med_ultimate_v1';
+    let records = JSON.parse(localStorage.getItem(DB_KEY)) || {};
+
+    function init() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth();
+        
+        document.getElementById('headerMonth').innerText = now.toLocaleString('en-US', { month: 'long' });
+        document.getElementById('headerDate').innerText = now.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+
+        drawCalendar(y, m);
+        refreshUI();
+    }
+
+    function drawCalendar(y, m) {
+        const grid = document.getElementById('calendar');
+        grid.innerHTML = '';
+        ['S','M','T','W','T','F','S'].forEach(d => grid.innerHTML += `<div class="weekday">${d}</div>`);
+
+        const startDay = new Date(y, m, 1).getDay();
+        const lastDate = new Date(y, m + 1, 0).getDate();
+        const today = new Date().getDate();
+
+        for(let i=0; i<startDay; i++) grid.innerHTML += '<div></div>';
+
+        for(let d=1; d<=lastDate; d++) {
+            const dKey = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const log = records[dKey] || {};
+            const isT = (d === today) ? 'today' : '';
+            
+            grid.innerHTML += `
+                <div class="day ${isT}">
+                    <span style="opacity: 0.4; margin-bottom: 2px;">${d}</span>
+                    <div class="time-badge time-morn ${log['朝'] ? 'active' : ''}">${log['朝'] || '--:--'}</div>
+                    <div class="time-badge time-even ${log['夜'] ? 'active' : ''}">${log['夜'] || '--:--'}</div>
+                </div>
+            `;
+        }
+    }
+
+    function saveRecord(type) {
+        const key = getTodayKey();
+        const time = new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'});
+        if(!records[key]) records[key] = {};
+        records[key][type] = time;
+        localStorage.setItem(DB_KEY, JSON.stringify(records));
+        init();
+    }
+
+    function refreshUI() {
+        const todayData = records[getTodayKey()] || {};
+        document.getElementById('btnM').disabled = !!todayData['朝'];
+        document.getElementById('btnE').disabled = !!todayData['夜'];
+
+        let msg = "今日も体調に合わせて服用しましょう。";
+        if(todayData['朝'] && todayData['夜']) msg = "🌟 今日の服用はすべて完了しました。";
+        else if(todayData['朝']) msg = `朝の分は ${todayData['朝']} に完了。夜も忘れずに。`;
+        document.getElementById('statusMsg').innerText = msg;
+    }
+
+    function getTodayKey() {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+    }
+
+    function hardReset() {
+        if(confirm('記録をすべて消去しますか？')) {
+            localStorage.removeItem(DB_KEY);
+            records = {};
+            init();
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>
